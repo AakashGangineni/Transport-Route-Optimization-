@@ -1,0 +1,2325 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sector Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --surface:                  #fbf8ff;
+    --surface-container-lowest: #ffffff;
+    --surface-container-low:    #f4f2ff;
+    --surface-container:        #eeecfa;
+    --surface-container-high:   #e8e7f5;
+    --surface-container-highest:#e2e1ef;
+    --surface-variant:          #e2e1ef;
+    --on-surface:               #1a1b24;
+    --on-surface-variant:       #444656;
+    --inverse-surface:          #2f303a;
+    --inverse-on-surface:       #f1effd;
+    --outline:                  #757688;
+    --outline-variant:          #c5c5d9;
+    --primary:                  #1138e3;
+    --primary-dark:             #0024b0;
+    --on-primary:               #ffffff;
+    --primary-container:        #1138e3;
+    --on-primary-container:     #bac2ff;
+    --primary-fixed:            #dee0ff;
+    --primary-fixed-dim:        #bbc3ff;
+    --secondary:                #4d59a2;
+    --secondary-container:      #a2aefe;
+    --on-secondary-container:   #333f87;
+    --tertiary:                 #771300;
+    --tertiary-container:       #a11d00;
+    --on-tertiary-container:    #ffb3a3;
+    --error:                    #ba1a1a;
+    --error-container:          #ffdad6;
+    --on-error-container:       #93000a;
+    --r-sm:   4px;
+    --r-md:   8px;
+    --r-lg:   16px;
+    --r-xl:   24px;
+    --r-full: 9999px;
+    --shadow-1: 0 4px 12px rgba(0,0,0,0.05);
+    --shadow-2: 0 12px 32px rgba(0,0,0,0.10);
+    --font-display: 'Hanken Grotesk', sans-serif;
+    --font-body:    'Inter', sans-serif;
+  }
+
+  @keyframes cardIn  { from { opacity:0; transform:translateY(24px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+  @keyframes fadeUp  { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes popIn   { from { transform:scale(0); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @keyframes spin    { to   { transform:translate(-50%,-50%) rotate(360deg); } }
+  @keyframes tileScroll {
+    from { background-position: 0 0; }
+    to   { background-position: -512px 0; }
+  }
+  @keyframes scrollBg {
+    from { background-position: center 0; }
+    to   { background-position: center 4000px; }
+  }
+
+  /*  LOGIN PAGE  */
+  #loginPage {
+    font-family: var(--font-body);
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    background: url("ff.Jpg.avif") repeat-y center top;
+    background-size: cover;
+    animation: scrollBg 500s linear infinite;
+  }
+  
+  #loginPage.fade-out { opacity:0; transform:scale(1.04); pointer-events:none; }
+
+  /* Canvas satellite background */
+  #satBg {
+    position: absolute; inset: 0; z-index: 0;
+    width: 100%; height: 100%; display: block;
+    image-rendering: pixelated;
+  }
+
+  /* Dark vignette so the card is readable */
+  .bg-overlay {
+    position: absolute; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse at center,
+      rgba(5,10,25,0.18) 0%,
+      rgba(5,10,25,0.62) 100%);
+  }
+
+  /* Login Wrapper to hold Logo above Card */
+  .login-container {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: cardIn 0.55s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+.login-logo {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.login-logo img {
+  width: 90px;
+  height: auto;
+  display: block;
+  margin: 0 auto; /*  This centers a block element horizontally */
+}
+
+  /* Frosted glass card */
+.login-card {
+  position: relative;
+  width: 390px;
+  padding: 40px;
+  border-radius: 28px;
+  
+  /* Foggy card base */
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(45px);
+  -webkit-backdrop-filter: blur(45px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  
+  /* Deep, soft black shadow blur */
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+  .logo-row {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .logo-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--on-surface);
+    margin-bottom: 4px;
+  }
+
+  .logo-subtitle {
+    font-size: 14px;
+    color: var(--on-surface-variant);
+  }
+
+  #recommendationBell{
+    position:relative;
+    cursor:pointer;
+    border:rgb(225, 197, 171);
+    background:rgb(225, 197, 171);
+    font-size:22px;
+}
+
+#recommendationCount{
+    position:absolute;
+    top:-6px;
+    right:-6px;
+    background:red;
+    color:white;
+    border-radius:50%;
+    min-width:18px;
+    height:18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.recommendation-panel{
+    position:absolute;
+    top:60px;
+    right:20px;
+    width:380px;
+    max-height:580px;
+    overflow-y:auto;
+    background:#f8fafc;
+    border-radius:16px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.18);
+    padding:0;
+    display:none;
+    z-index:9999;
+    font-family:'Inter',sans-serif;
+    border:1px solid #e2e8f0;
+}
+.rec-panel-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 16px;
+    background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);
+    border-radius:16px 16px 0 0;
+    position:sticky;
+    top:0;
+    z-index:1;
+}
+
+.rec-panel-title{
+    font-size:14px;
+    font-weight:800;
+    color:#ffffff;
+    letter-spacing:0;
+}
+.rec-panel-close{
+    width:26px;
+    height:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(255,255,255,0.12);
+    border:1px solid rgba(255,255,255,0.2);
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+    color:#ffffff;
+    line-height:1;
+    transition:background 0.15s;
+}
+.rec-panel-close:hover{
+    background:rgba(239,68,68,0.7);
+    border-color:rgba(239,68,68,0.5);
+}
+.recommendation-panel::-webkit-scrollbar{width:4px;}
+.recommendation-panel::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px;}
+.rec-panel-body{padding:12px;}
+.rec-card{
+    background:#ffffff;
+    border:1px solid #e2e8f0;
+    border-radius:12px;
+    margin-bottom:12px;
+    font-size:13px;
+    overflow:hidden;
+    box-shadow:0 2px 8px rgba(0,0,0,0.05);
+}
+.rec-card-title{
+    font-size:13px;
+    font-weight:800;
+    color:#ffffff;
+    padding:10px 14px;
+    background:linear-gradient(135deg,#1138e3 0%,#4f46e5 100%);
+    display:flex;
+    align-items:center;
+    gap:6px;
+    letter-spacing:0;
+}
+.rec-card-body{padding:12px 14px;}
+.rec-section{
+    margin-bottom:10px;
+    padding:10px 12px;
+    border-radius:8px;
+    background:#f8fafc;
+    border:1px solid #e8edf4;
+}
+.rec-section-title{
+    font-size:10px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#64748b;
+    margin-bottom:8px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+}
+.rec-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;color:#475569;}
+.rec-row span:first-child{color:#64748b;}
+.rec-row span:last-child{font-weight:700;color:#0f172a;}
+.rec-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+.rec-badge.green{background:#dcfce7;color:#16a34a;}
+.rec-badge.yellow{background:#fef9c3;color:#a16207;}
+.rec-badge.red{background:#fee2e2;color:#dc2626;}
+.rec-badge.blue{background:#dbeafe;color:#1d4ed8;}
+.rec-bar-wrap{margin-top:6px;}
+.rec-bar-label{display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;margin-bottom:3px;}
+.rec-bar{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;}
+.rec-bar-fill{height:100%;border-radius:999px;transition:width 0.6s ease;}
+.rec-status-box{margin-top:8px;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.rec-status-box.green{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;}
+.rec-status-box.yellow{background:#fefce8;color:#a16207;border:1px solid #fde68a;}
+.rec-status-box.red{background:#fff1f2;color:#dc2626;border:1px solid #fecdd3;}
+.rec-status-box.blue{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;}
+.rec-stop-group{padding:8px 0;border-bottom:1px solid #f1f5f9;}
+.rec-stop-group:last-child{border-bottom:none;padding-bottom:0;}
+.rec-stop-num{background:#0f172a;color:white;font-size:10px;font-weight:800;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rec-stop-names{color:#64748b;line-height:1.5;font-size:11px;}
+
+  .login-error-msg { display:none; align-items:center; gap:7px; background:var(--error-container); border:1px solid rgba(186,26,26,0.2); color:var(--on-error-container); font-size:13px; font-weight:500; padding:9px 13px; border-radius:var(--r-md); margin-bottom:16px; }
+  .login-error-msg.show { display:flex; }
+
+  .login-field { margin-bottom:16px; }
+  .login-field label { display:block; font-family:var(--font-body); font-size:12px; font-weight:600; color:var(--on-surface-variant); letter-spacing:0.05em; text-transform:uppercase; margin-bottom:7px; }
+
+  .input-wrap { position:relative; }
+  .input-wrap .i-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--outline); pointer-events:none; transition:color 0.2s; }
+  .login-field input { width:100%; padding:12px 14px 12px 40px; border:1.5px solid var(--outline-variant); border-radius:var(--r-md); font-family:var(--font-body); font-size:14px; color:var(--on-surface); background:var(--surface-container-lowest); outline:none; transition:border-color 0.2s, box-shadow 0.2s; }
+  .login-field input::placeholder { color:var(--outline); }
+  .login-field input:focus { border-color:var(--primary); border-width:2px; box-shadow:0 0 0 3px rgba(17,56,227,0.10); }
+  .input-wrap:focus-within .i-icon { color:var(--primary); }
+  .login-field input.error-input { border-color:var(--error); }
+  .login-field input.error-input:focus { box-shadow:0 0 0 3px rgba(186,26,26,0.10); }
+
+  .toggle-pw { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; padding:2px; color:var(--outline); transition:color 0.2s; line-height:0; }
+  .toggle-pw:hover { color:var(--on-surface-variant); }
+
+  .remember-row { display:flex; align-items:center; gap:8px; margin-bottom:24px; }
+  .remember-row input[type=checkbox] { width:15px; height:15px; accent-color:var(--primary); cursor:pointer; flex-shrink:0; }
+  .remember-row label { font-family:var(--font-body); font-size:13px; color:var(--on-surface-variant); cursor:pointer; user-select:none; }
+
+  .btn-login { width:100%; padding:13px; background:var(--primary); color:var(--on-primary); border:none; border-radius:var(--r-md); font-family:var(--font-body); font-size:15px; font-weight:600; cursor:pointer; transition:background 0.2s, transform 0.1s, box-shadow 0.2s; box-shadow:0 2px 12px rgba(17,56,227,0.28); position:relative; overflow:hidden; }
+  .btn-login:hover  { background:var(--primary-dark); box-shadow:0 4px 16px rgba(17,56,227,0.38); }
+  .btn-login:active { transform:scale(0.987); }
+  .btn-login .btn-text { transition:opacity 0.2s; }
+  .btn-login.loading .btn-text { opacity:0; }
+  .spinner { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:20px; height:20px; border:2.5px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; opacity:0; animation:spin 0.7s linear infinite; transition:opacity 0.2s; }
+  .btn-login.loading .spinner { opacity:1; }
+
+  .success-overlay { position:absolute; inset:0; border-radius:var(--r-xl); background:rgba(255,255,255,0.93); backdrop-filter:blur(8px); display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px; z-index:10; }
+  .success-overlay.show { display:flex; animation:cardIn 0.35s cubic-bezier(0.22,1,0.36,1) both; }
+  .check-circle { width:60px; height:60px; border-radius:50%; background:#eaf2ea; border:1px solid rgba(26,115,26,0.25); display:flex; align-items:center; justify-content:center; animation:popIn 0.4s 0.08s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .success-overlay p { font-family:var(--font-display); font-size:16px; font-weight:600; color:var(--on-surface); }
+
+  /*  MAIN APP  */
+  #mainApp { font-family:var(--font-body); background:#eef2f6; color:var(--on-surface); height:100vh; display:none; overflow:hidden; }
+  #mainApp.show { display:flex; }
+
+  #sidebar { width:316px; min-width:316px; background:#f7f9fb; border-right:1px solid #d8dee8; display:flex; flex-direction:column; z-index:1000; overflow:hidden; box-shadow:8px 0 28px rgba(31,41,55,0.10); }
+  #sidebar-header { padding:18px 18px 16px; border-bottom:1px solid rgba(255,255,255,0.16); background:linear-gradient(135deg,#0f172a 0%,#1f2937 58%,#111827 100%); color:var(--on-primary); flex-shrink:0; }
+  #sidebar-header h1 { font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:0; }
+  #sidebar-header p  { font-family:var(--font-body); font-size:12px; opacity:0.86; margin-top:5px; letter-spacing:0; }
+
+#palette-section { padding:16px 18px; border-bottom:1px solid #dce3ec; flex-shrink:0; background:#ffffff; overflow:hidden; max-height:260px; opacity:1; transition:max-height 0.22s ease, opacity 0.18s ease, padding 0.22s ease, border-color 0.22s ease; }
+#palette-section.hidden { max-height:0; opacity:0; padding-top:0; padding-bottom:0; border-bottom-color:transparent; pointer-events:none; }  #palette-section > label { font-family:var(--font-body); font-size:10px; font-weight:600; color:var(--on-surface-variant); letter-spacing:0.05em; text-transform:uppercase; display:block; margin-bottom:8px; }
+  #palette { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .color-swatch { width:24px; height:24px; border-radius:50%; cursor:pointer; border:2px solid #ffffff; transition:transform 0.15s, box-shadow 0.15s; outline:2px solid transparent; outline-offset:2px; box-shadow:0 1px 4px rgba(15,23,42,0.18); }
+  .color-swatch:hover { transform:scale(1.2); }
+  .color-swatch.selected { outline-color:#111827; }
+  #opacity-row { display:flex; align-items:center; gap:8px; }
+  #opacity-row span { font-size:11px; color:var(--on-surface-variant); min-width:30px; }
+  input[type=range] { flex:1; accent-color:var(--primary); cursor:pointer; }
+
+  #upload-section { padding:16px 18px; border-bottom:1px solid #dce3ec; flex-shrink:0; background:#ffffff; }
+  #upload-section > label { font-family:var(--font-body); font-size:10px; font-weight:600; color:var(--on-surface-variant); letter-spacing:0.05em; text-transform:uppercase; display:block; margin-bottom:8px; }
+  #upload-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 12px; border-radius:var(--r-md); border:1.5px dashed #9aa8bd; background:#f8fafc; color:#334155; font-family:var(--font-body); font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  #upload-btn:hover { border-color:#111827; color:#111827; background:#f1f5f9; }
+  #csv-status { margin-top:7px; font-size:11px; color:#1e6f37; display:none; align-items:center; gap:5px; }
+  #csv-status.error { color:var(--error); }
+  #csv-status.show { display:flex; }
+  #csv-hint { margin-top:5px; font-size:10px; color:var(--outline); }
+
+  #sectors-section { flex:1; overflow-y:auto; padding:14px 18px; }
+  #sectors-section::-webkit-scrollbar { width:4px; }
+  #sectors-section::-webkit-scrollbar-thumb { background:var(--outline-variant); border-radius:4px; }
+  #sectors-label { font-family:var(--font-body); font-size:10px; font-weight:600; color:var(--on-surface-variant); letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+  #sector-count { background:#e2e8f0; color:#111827; font-size:11px; font-weight:800; padding:2px 8px; border-radius:var(--r-full); }
+  #empty-state { text-align:center; padding:28px 0; color:var(--on-surface-variant); font-family:var(--font-body); font-size:12px; line-height:1.9; }
+  #empty-state span { font-size:28px; display:block; margin-bottom:6px; }
+
+  .sector-item { position:relative; background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%); border:1px solid #d8e0ec; border-radius:10px; padding:12px 13px 11px; margin-bottom:10px; cursor:pointer; transition:border-color 0.2s, box-shadow 0.2s, transform 0.2s, background 0.2s; overflow:hidden; }
+  .sector-item::before { content:''; position:absolute; inset:0 auto 0 0; width:6px; background:var(--sector-color,#2563eb); }
+  .sector-item:hover { border-color:#9ca3af; box-shadow:0 10px 22px rgba(15,23,42,0.10); transform:translateY(-1px); }
+  .sector-item.focused { border-color:#111827; background:linear-gradient(180deg,#ffffff 0%,#f3f4f6 100%); box-shadow:0 0 0 2px rgba(17,24,39,0.14),0 10px 22px rgba(15,23,42,0.12); }
+  .sector-item-top { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:10px; }
+  .sector-dot { width:13px; height:13px; border-radius:50%; flex-shrink:0; border:2px solid #ffffff; box-shadow:0 0 0 1px rgba(15,23,42,0.12),0 2px 6px rgba(15,23,42,0.18); }
+  .sector-title-wrap { min-width:0; }
+  .sector-name-display { font-family:var(--font-body); font-size:15px; font-weight:800; flex:1; color:#111827; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:0; }
+  .sector-name-input { background:#ffffff; border:none; border-bottom:2px solid #111827; color:#111827; font-family:var(--font-body); font-size:15px; font-weight:800; flex:1; outline:none; min-width:0; padding-bottom:1px; }
+  .sector-actions { display:flex; gap:5px; align-items:center; }
+  .icon-btn { width:29px; height:29px; display:inline-flex; align-items:center; justify-content:center; background:#f8fafc; border:1px solid transparent; color:#64748b; cursor:pointer; padding:0; border-radius:8px; font-size:0; transition:background 0.15s, color 0.15s, border-color 0.15s; }
+  .icon-btn svg { width:14px; height:14px; stroke:currentColor; }
+  .icon-btn:hover { background:#f1f5f9; border-color:#cbd5e1; color:#111827; }
+  .icon-btn.del:hover { background:#fff1f2; border-color:#fecdd3; color:#e11d48; }
+  .sector-meta { font-family:var(--font-body); font-size:12px; color:#64748b; margin-top:4px; font-weight:700; letter-spacing:0; }
+  .sector-info-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; padding-left:23px; }
+  .sector-chip { display:inline-flex; align-items:center; gap:4px; min-height:22px; padding:3px 7px; border-radius:999px; background:#f1f5f9; border:1px solid #e2e8f0; color:#475569; font-size:11px; font-weight:800; line-height:1; }
+  .sector-chip.strong { background:#111827; border-color:#111827; color:#ffffff; }
+  .sector-chip.edit { background:#ecfeff; border-color:#cffafe; color:#155e75; }
+  .people-badge { display:inline-flex; align-items:center; gap:5px; background:#e5e7eb; color:#111827; font-size:12px; font-weight:800; min-width:46px; justify-content:center; padding:5px 10px; border-radius:var(--r-full); margin-left:2px; }
+  .people-badge svg { width:13px; height:13px; stroke:currentColor; }
+
+  #bottom-actions { padding:15px 18px 18px; border-top:1px solid #dce3ec; display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#ffffff; flex-shrink:0; }
+  .action-btn { min-height:40px; padding:9px 10px; border-radius:8px; border:1.5px solid #d7dde8; background:#f8fafc; color:#334155; font-family:var(--font-body); font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:7px; }
+  .action-btn:hover { background:#eef6ff; border-color:#2563eb; color:#1d4ed8; }
+  .action-btn.primary { grid-column:1 / -1; min-height:48px; background:linear-gradient(135deg,#111827 0%,#374151 100%); border-color:transparent; color:#ffffff; box-shadow:0 14px 28px rgba(17,24,39,0.20); font-size:15px; font-weight:800; letter-spacing:0; }
+  .action-btn.primary:hover { background:linear-gradient(135deg,#030712 0%,#1f2937 100%); border-color:transparent; color:#ffffff; transform:translateY(-1px); box-shadow:0 18px 34px rgba(17,24,39,0.28); }
+  .action-btn svg { width:17px; height:17px; flex-shrink:0; }
+
+  #map { flex:1; height:100vh; }
+
+  .student-popup { font-family:var(--font-body); min-width:168px; }
+  .student-popup .sp-name { font-family:var(--font-display); font-size:14px; font-weight:600; color:var(--on-surface); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .student-popup .sp-name::before { content:'🎓'; font-size:14px; }
+  .student-popup .sp-row { display:flex; align-items:center; gap:6px; margin-bottom:3px; font-size:12px; color:var(--on-surface-variant); }
+  .student-popup .sp-label { font-weight:600; color:var(--outline); font-size:10px; letter-spacing:0.05em; min-width:52px; }
+  .student-popup .sp-val { color:var(--on-surface); font-weight:500; }
+  .student-popup .sp-sector { margin-top:8px; padding-top:7px; border-top:1px solid var(--surface-container-highest); display:flex; align-items:center; gap:6px; font-size:11px; }
+  .student-popup .sp-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:#111827; color:#f8fafc; font-family:var(--font-body); font-size:13px; font-weight:600; padding:11px 18px; border-radius:8px; z-index:9999; transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); pointer-events:none; box-shadow:0 18px 36px rgba(15,23,42,0.22); }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+
+  /*  Get Students Modal  */
+  #gsOverlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.52); backdrop-filter:blur(6px); z-index:8000; align-items:center; justify-content:center; }
+  #gsOverlay.show { display:flex; }
+  #gsModal { background:#ffffff; border-radius:14px; width:760px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 30px 80px rgba(15,23,42,0.34); animation:cardIn 0.3s cubic-bezier(0.22,1,0.36,1) both; overflow:hidden; }
+  #gsModal .gs-header { padding:22px 26px 18px; border-bottom:1px solid #dbe4ef; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; background:linear-gradient(135deg,#f8fafc 0%,#eef6ff 100%); }
+  #gsModal .gs-header h2 { font-family:var(--font-body); font-size:22px; font-weight:800; color:#0f172a; letter-spacing:0; }
+  #gsModal .gs-header p { font-size:13px; color:#64748b; margin-top:4px; font-weight:500; }
+  #gsModal .gs-close { width:34px; height:34px; display:flex; align-items:center; justify-content:center; background:#ffffff; border:1px solid #dbe4ef; cursor:pointer; color:#64748b; padding:0; font-size:18px; border-radius:8px; transition:background 0.15s, color 0.15s, border-color 0.15s; line-height:1; }
+  #gsModal .gs-close:hover { background:#fff1f2; border-color:#fecdd3; color:#e11d48; }
+  #gsModal .gs-filters { padding:20px 26px; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:1fr 1fr; gap:16px; flex-shrink:0; background:#ffffff; }
+  #gsModal .gs-filters label { font-size:11px; font-weight:800; color:#475569; letter-spacing:0; text-transform:none; display:block; margin-bottom:7px; }
+  #gsModal .gs-filters select, #gsModal .gs-filters input[type=text] { width:100%; padding:12px 13px; border:1.5px solid #cbd5e1; border-radius:8px; font-family:var(--font-body); font-size:14px; font-weight:600; color:#0f172a; background:#f8fafc; outline:none; transition:border-color 0.2s, box-shadow 0.2s, background 0.2s; }
+  #gsModal .gs-filters select:focus, #gsModal .gs-filters input[type=text]:focus { border-color:#0f766e; background:#ffffff; box-shadow:0 0 0 3px rgba(15,118,110,0.12); }
+  .gs-filter-row { display:flex; align-items:center; gap:10px; padding:0 26px 18px; flex-shrink:0; background:#ffffff; }
+  .gs-apply-btn { padding:12px 22px; background:#0f766e; color:#ffffff; border:none; border-radius:8px; font-family:var(--font-body); font-size:14px; font-weight:800; cursor:pointer; transition:background 0.2s, transform 0.2s; }
+  .gs-apply-btn:hover { background:#0d5f59; transform:translateY(-1px); }
+  .gs-reset-btn { padding:12px 15px; background:#f8fafc; color:#475569; border:1.5px solid #cbd5e1; border-radius:8px; font-family:var(--font-body); font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s; }
+  .gs-reset-btn:hover { border-color:#2563eb; color:#1d4ed8; background:#eef6ff; }
+  #gsResultBadge { margin-left:auto; font-size:12px; font-weight:700; color:#0f766e; background:#ccfbf1; padding:5px 11px; border-radius:var(--r-full); }
+  #gsOutput { flex:1; overflow-y:auto; padding:0 24px 18px; min-height:0; }
+  #gsOutput::-webkit-scrollbar { width:4px; }
+  #gsOutput::-webkit-scrollbar-thumb { background:var(--outline-variant); border-radius:4px; }
+  #gsJsonBox { background:#0f172a; color:#dbeafe; font-family:'Courier New', monospace; font-size:11.5px; line-height:1.6; padding:16px; border-radius:8px; border:1px solid #1e293b; white-space:pre; overflow-x:auto; min-height:160px; max-height:340px; overflow-y:auto; }
+  .gs-output-actions { display:flex; gap:8px; margin-bottom:10px; align-items:center; }
+  .gs-out-label { font-size:10px; font-weight:600; color:var(--on-surface-variant); letter-spacing:0.05em; text-transform:uppercase; margin-right:auto; }
+  .gs-action-btn { padding:7px 14px; border-radius:var(--r-md); font-family:var(--font-body); font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s; border:1.5px solid; }
+  .gs-action-btn.copy { background:var(--surface-container-low); color:var(--on-surface-variant); border-color:var(--outline-variant); }
+  .gs-action-btn.copy:hover { border-color:var(--secondary); color:var(--secondary); }
+  .gs-action-btn.download { background:var(--primary); color:var(--on-primary); border-color:var(--primary); }
+  .gs-action-btn.download:hover { background:var(--primary-dark); border-color:var(--primary-dark); }
+  #gsEmptyState { text-align:center; padding:32px 0; color:var(--on-surface-variant); font-size:13px; line-height:2; }
+  #gsEmptyState span { font-size:30px; display:block; margin-bottom:6px; }
+
+  #busCheckOverlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.52); backdrop-filter:blur(6px); z-index:8000; align-items:center; justify-content:center; }
+  #busCheckOverlay.show { display:flex; }
+  #busCheckModal { background:#fff; border-radius:14px; width:480px; max-width:96vw; box-shadow:0 30px 80px rgba(15,23,42,0.34); animation:cardIn 0.3s cubic-bezier(0.22,1,0.36,1) both; overflow:hidden; }
+  .bc-header { padding:20px 24px 16px; border-bottom:1px solid #dbe4ef; display:flex; align-items:flex-start; justify-content:space-between; background:linear-gradient(135deg,#f8fafc 0%,#eef6ff 100%); }
+  .bc-header h2 { font-size:18px; font-weight:800; color:#0f172a; }
+  .bc-header p { font-size:12px; color:#64748b; margin-top:3px; }
+  .bc-close { width:32px; height:32px; display:flex; align-items:center; justify-content:center; background:#fff; border:1px solid #dbe4ef; cursor:pointer; color:#64748b; font-size:16px; border-radius:8px; transition:all 0.15s; flex-shrink:0; }
+  .bc-close:hover { background:#fff1f2; border-color:#fecdd3; color:#e11d48; }
+  .bc-body { padding:20px 24px; }
+  .bc-input-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px; }
+  .bc-input-row label { font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.04em; }
+  .bc-input-row input { width:100%; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px; font-weight:600; color:#0f172a; background:#f8fafc; outline:none; transition:border-color 0.2s,box-shadow 0.2s; font-family:'Inter',sans-serif; }
+  .bc-input-row input:focus { border-color:#1138e3; box-shadow:0 0 0 3px rgba(17,56,227,0.10); background:#fff; }
+  .bc-hint { font-size:11px; color:#94a3b8; margin-bottom:14px; line-height:1.6; }
+  .bc-pick-btn { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; color:#0f766e; background:#f0fdf4; border:1.5px solid #bbf7d0; border-radius:8px; padding:8px 14px; cursor:pointer; margin-bottom:16px; transition:all 0.2s; font-family:'Inter',sans-serif; }
+  .bc-pick-btn:hover { background:#dcfce7; }
+  .bc-pick-btn.active { background:#dcfce7; border-color:#4ade80; }
+  .bc-check-btn { width:100%; padding:12px; background:#1138e3; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:800; cursor:pointer; transition:background 0.2s; font-family:'Inter',sans-serif; }
+  .bc-check-btn:hover { background:#0024b0; }
+  #bcResult { margin-top:16px; display:none; }
+  .bc-result-card { border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:13px; }
+  .bc-result-card.available { background:#f0fdf4; border:1.5px solid #bbf7d0; }
+  .bc-result-card.full { background:#fff7ed; border:1.5px solid #fed7aa; }
+  .bc-result-card.none { background:#fef2f2; border:1.5px solid #fecaca; }
+  .bc-result-title { font-size:14px; font-weight:800; color:#0f172a; margin-bottom:8px; }
+  .bc-result-row { display:flex; justify-content:space-between; font-size:12px; color:#334155; margin-bottom:4px; }
+  .bc-result-row span:last-child { font-weight:700; color:#0f172a; }
+  .bc-verdict { margin-top:10px; padding:8px 12px; border-radius:7px; font-size:12px; font-weight:700; }
+  .bc-verdict.green { background:#dcfce7; color:#16a34a; }
+  .bc-verdict.orange { background:#fff7ed; color:#c2410c; }
+  .bc-verdict.red { background:#fee2e2; color:#dc2626; }
+</style>
+</head>
+<body style="margin:0;padding:0;overflow:hidden;">
+
+<div id="loginPage">
+  <div class="login-container">
+    
+
+    <div class="login-card">
+      <div class="success-overlay" id="successOverlay">
+        <div class="check-circle">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#34a853" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <p>Welcome back</p>
+      </div >
+          <div class="login-logo">
+          <img src="logo.jpg" alt="Logo">
+        
+
+          </div>
+
+      <div class="logo-row">
+        <div class="logo-title">Sector Map</div>
+        <div class="logo-subtitle">Login to continue</div>
+      </div>
+
+      <div class="login-error-msg" id="errorMsg">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="errorText">Invalid username or password.</span>
+      </div>
+
+      <div class="login-field">
+        <label for="username">Username</label>
+        <div class="input-wrap">
+          <svg class="i-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <input type="text" id="username" placeholder="Username" autocomplete="username" spellcheck="false"/>
+        </div>
+      </div>
+
+      <div class="login-field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <svg class="i-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input type="password" id="password" placeholder="Password" autocomplete="current-password"/>
+          <button class="toggle-pw" id="togglePw" type="button" aria-label="Toggle password visibility">
+            <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="remember-row">
+        <input type="checkbox" id="rememberMe"/>
+        <label for="rememberMe">Remember me</label>
+      </div>
+
+      <button class="btn-login" id="loginBtn" onclick="handleLogin()">
+        <span class="btn-text">Login</span>
+        <div class="spinner"></div>
+      </button>
+    </div>
+  </div>
+</div> 
+<div id="mainApp">
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <h1>🗺️ Sector Map</h1>
+      
+    </div>
+    <div id="palette-section" class="hidden">
+      <label>DRAW COLOUR</label>
+      <div id="palette"></div>
+      <div id="opacity-row">
+        <span id="opacity-val">40%</span>
+        <input type="range" id="opacity-slider" min="10" max="90" value="40"/>
+        <span style="font-size:11px;color:#80868b;">opacity</span>
+      </div>
+    </div>
+    <div id="upload-section">
+      <label>STUDENTS</label>
+      <button id="upload-btn" onclick="document.getElementById('csv-input').click()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+          <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+        </svg>
+        Upload CSV
+      </button>
+      <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleCSV(event)"/>
+      <input type="file" id="json-input" accept=".json,.geojson" style="display:none" onchange="importGeoJSON(event)"/>
+      <div id="csv-hint">Columns: Name, Latitude, Longitude, Class, Section, Landmark, Bus_Stop</div>
+      <div id="csv-status"><span id="csv-icon">✓</span><span id="csv-text"></span></div>
+    </div>
+    <div id="sectors-section">
+      <div id="sectors-label">SECTORS <span id="sector-count">0</span></div>
+      <div id="empty-state"><span>🗺️</span>Use the draw tool on the map<br/>to create your first sector</div>
+      <div id="sector-list"></div>
+    </div> 
+
+    <div id="bottom-actions">
+      <button class="action-btn" onclick="clearAllSectors()">Clear Sectors</button>
+      <button class="action-btn" onclick="clearStudents()">Clear Students</button>
+      <button id="recommendationBell">🔔<span id="recommendationCount"></span></button>
+      <button class="action-btn primary" onclick="openGetStudents()" title="Filter by class, section, area or landmark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 3H2l8 9.5V20l4-2v-5.5L22 3z"/>
+        </svg>
+        Filter Students
+      </button>
+      <button class="action-btn primary" onclick="openBusCheck()" title="Check bus availability for a new student" style="background:linear-gradient(135deg,#0f766e 0%,#0d5f59 100%);margin-top:0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+        </svg>
+        Check Bus Availability
+      </button>
+    </div>
+  </div>
+  <div id="map"></div>
+  <div id="toast"></div>
+</div>
+<div id="recommendationPanel" class="recommendation-panel"></div>
+<!-- BUS AVAILABILITY CHECKER MODAL -->
+<div id="busCheckOverlay" onclick="if(event.target===this)closeBusCheck()">
+  <div id="busCheckModal">
+    <div class="bc-header">
+      <div>
+        <h2>🚌 Check Bus Availability</h2>
+        <p>Enter the student's location to find nearby bus stops and check seat availability.</p>
+      </div>
+      <button class="bc-close" onclick="closeBusCheck()">✕</button>
+    </div>
+    <div class="bc-body">
+      <div class="bc-input-row">
+        <div><label>Latitude</label><input type="number" id="bcLat" placeholder="e.g. 17.4200" step="any"/></div>
+        <div><label>Longitude</label><input type="number" id="bcLng" placeholder="e.g. 78.5700" step="any"/></div>
+      </div>
+      <div class="bc-hint">💡 You can also click on the map to auto-fill the coordinates.</div>
+      <button class="bc-pick-btn" id="bcPickBtn" onclick="toggleMapPick()">📍 Pick location from map</button>
+      <button class="bc-check-btn" onclick="runBusCheck()">Check Availability</button>
+      <div id="bcResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- GET STUDENTS MODAL -->
+<div id="gsOverlay" onclick="if(event.target===this)closeGetStudents()">
+  <div id="gsModal">
+    <div class="gs-header">
+      <div><h2>Filter Students</h2><p>Filter by class, section, area or landmark.</p></div>
+      <button class="gs-close" onclick="closeGetStudents()">✕</button>
+    </div>
+    <div class="gs-filters">
+      <div><label>Class / Grade</label><select id="gsClassFilter"><option value="">All Classes</option></select></div>
+      <div><label>Section / Division</label><select id="gsSectionFilter"><option value="">All Sections</option></select></div>
+      <div><label>Area / Sector</label><select id="gsAreaFilter"><option value="">All Areas</option></select></div>
+      <div><label>Landmark (from CSV)</label><select id="gsLandmarkFilter"><option value="">All Landmarks</option></select></div>
+    </div>
+    <div class="gs-filter-row">
+      <button class="gs-apply-btn" onclick="applyGsFilter()">Apply Filter</button>
+      <button class="gs-reset-btn" onclick="resetGsFilter()">Reset</button>
+      <span id="gsResultBadge" style="display:none"></span>
+    </div>
+    <div id="gsOutput">
+      <div id="gsEmptyState"><span>🎓</span>Set filters above and click <strong>Apply Filter</strong><br/>to preview matching students</div>
+      <div id="gsJsonWrap" style="display:none">
+        <div class="gs-output-actions">
+          <span class="gs-out-label">JSON Output</span>
+          <button class="gs-action-btn copy" onclick="gsClipboard()"> Copy</button>
+          <button class="gs-action-btn download" onclick="gsDownload()">Download</button>
+        </div>
+        <pre id="gsJsonBox"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  const pwInput = document.getElementById('password');
+  const eyeIcon = document.getElementById('eyeIcon');
+  const eyeOpen = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  const eyeOff  = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+
+  document.getElementById('togglePw').addEventListener('click', () => {
+    const show = pwInput.type === 'password';
+    pwInput.type = show ? 'text' : 'password';
+    eyeIcon.innerHTML = show ? eyeOff : eyeOpen;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && document.getElementById('loginPage').style.display !== 'none') handleLogin();
+  });
+  document.getElementById('username').addEventListener('input', clearLoginError);
+  document.getElementById('password').addEventListener('input', clearLoginError);
+
+  function showLoginError(msg) {
+    document.getElementById('errorText').textContent = msg;
+    document.getElementById('errorMsg').classList.add('show');
+    document.getElementById('username').classList.add('error-input');
+    document.getElementById('password').classList.add('error-input');
+    const card = document.querySelector('.login-card');
+    [0,7,-7,5,-5,0].forEach((x,i) => setTimeout(() => card.style.transform = `translateX(${x}px)`, i*50));
+  }
+  function clearLoginError() {
+    document.getElementById('errorMsg').classList.remove('show');
+    document.getElementById('username').classList.remove('error-input');
+    document.getElementById('password').classList.remove('error-input');
+  }
+  async function handleLogin() {
+
+    const username =
+        document.getElementById('username').value.trim();
+
+    const password =
+        document.getElementById('password').value;
+
+    const btn =
+        document.getElementById('loginBtn');
+
+    clearLoginError();
+
+    if (!username) {
+        showLoginError('Please enter your username.');
+        return;
+    }
+
+    if (!password) {
+        showLoginError('Please enter your password.');
+        return;
+    }
+
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:5000/login",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    username,
+                    password
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        btn.classList.remove('loading');
+        btn.disabled = false;
+
+        if (!response.ok) {
+            showLoginError(data.error || "Login failed");
+            return;
+        }
+
+        localStorage.setItem(
+            "token",
+            data.token
+        );
+        await loadSectorsFromDB();
+
+        document.getElementById('successOverlay')
+            .classList.add('show');
+
+        setTimeout(() => {
+
+            const loginPage =
+                document.getElementById('loginPage');
+
+            const mainApp =
+                document.getElementById('mainApp');
+
+            loginPage.classList.add('fade-out');
+
+            mainApp.classList.add('show');
+
+            setTimeout(() => {
+                loginPage.style.display = 'none';
+            }, 500);
+
+        }, 1200);
+
+    }
+    catch (err) {
+
+        btn.classList.remove('loading');
+        btn.disabled = false;
+
+        console.error(err);
+
+        showLoginError(
+            "Cannot connect to server"
+        );
+    }
+}
+</script>
+
+<script async
+src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCRTqIye6YKUVg3SD8DlUzimhpaVMP7dWs&libraries=drawing&v=3.64&callback=initMap">
+</script>
+
+<script>
+  const COLORS = ['#1a73e8','#ea4335','#fbbc04','#34a853','#fa7b17','#a142f4','#24c1e0','#f538a0','#185abc','#b31412','#e37400','#0d652d','#f48fb1','#673ab7','#880e4f','#558b2f','#bcaaa4','#607d8b','#ff7043','#00897b'];
+
+  let activeColor = COLORS[0], activeOpacity = 0.4;
+  let sectors = [], sectorCounter = 0;
+  let studentMarkers = [], allStudents = [], openInfoWindow = null;
+  let busStopMarkers = [], schoolMarker = null;
+  let undoStack = [], redoStack = [], isApplyingHistoryState = false;
+  const AUTO_SAVE_KEY = 'sectorMap.autosave.v1';
+  let autosaveTimer = null;
+
+  /*  Palette  */
+  const paletteEl = document.getElementById('palette');
+  COLORS.forEach((c, i) => {
+    const s = document.createElement('div');
+    s.className = 'color-swatch' + (i === 0 ? ' selected' : '');
+    s.style.background = c;
+    s.onclick = () => { document.querySelectorAll('.color-swatch').forEach(x => x.classList.remove('selected')); s.classList.add('selected'); activeColor = c; };
+    paletteEl.appendChild(s);
+  });
+
+  const slider = document.getElementById('opacity-slider');
+  slider.oninput = () => { activeOpacity = slider.value / 100; document.getElementById('opacity-val').textContent = slider.value + '%'; };
+
+  const recommendationBell =
+    document.getElementById("recommendationBell");
+
+  const recommendationPanel =
+    document.getElementById("recommendationPanel");
+
+  recommendationBell.addEventListener("click", () => {
+
+    if (
+        recommendationPanel.style.display === "block"
+    ) {
+        recommendationPanel.style.display = "none";
+    }
+    else {
+        recommendationPanel.style.display = "block";
+    }
+  });
+
+  /*  Snapshot / Undo / Redo  */
+  function takeSnapshot() {
+    return JSON.stringify(sectors.map(sec => {
+      const path = sec.polygon.getPath(), coords = [];
+      for (let i = 0; i < path.getLength(); i++) coords.push({ lat: path.getAt(i).lat(), lng: path.getAt(i).lng() });
+      return { id: sec.id, name: sec.name, color: sec.color, opacity: sec.opacity, pathCoordinates: coords };
+    }));
+  }
+  function captureState() {
+    if (isApplyingHistoryState) return;
+    const snap = takeSnapshot();
+    if (undoStack.length && undoStack[undoStack.length-1] === snap) return;
+    undoStack.push(snap); redoStack = [];
+  }
+  function applyHistorySnapshot(raw) {
+    isApplyingHistoryState = true;
+    const snapshot = JSON.parse(raw);
+    sectors.forEach(sec => { sec.polygon.setMap(null); if (sec.labelMarker) sec.labelMarker.setMap(null); });
+    sectors = [];
+    snapshot.forEach(item => {
+      const polygon = new google.maps.Polygon({ paths: item.pathCoordinates, fillColor: item.color, fillOpacity: item.opacity, strokeColor: item.color, strokeWeight: 2, clickable: true, editable: true, draggable: false, map });
+      const labelMarker = makeLabelMarker(polygon, item.name);
+      const sec = { id: item.id, name: item.name, color: item.color, opacity: item.opacity, polygon, labelMarker, students: [] };
+      polygon.addListener('click', () => focusSector(item.id));
+      bindGeometryListeners(sec);
+      sectors.push(sec);
+    });
+    reassignStudents(); isApplyingHistoryState = false;
+  }
+  function undoAction() { if (!undoStack.length) { showToast('Nothing to undo'); return; } redoStack.push(takeSnapshot()); applyHistorySnapshot(undoStack.pop()); showToast('Undo ✓'); }
+  function redoAction() { if (!redoStack.length) { showToast('Nothing to redo'); return; } undoStack.push(takeSnapshot()); applyHistorySnapshot(redoStack.pop()); showToast('Redo ✓'); }
+
+  /*  Map Init  */
+  let map, drawingManager;
+  function initMap() {
+    map = new google.maps.Map(document.getElementById('map'), {
+      zoom: 13, center: { lat: 17.41, lng: 78.57 },
+      mapTypeId: 'roadmap', streetViewControl: false, fullscreenControl: true, zoomControl: true, mapTypeControl: true
+    });
+    drawingManager = new google.maps.drawing.DrawingManager({
+      drawingMode: null, drawingControl: false,
+      polygonOptions: { fillColor: activeColor, fillOpacity: activeOpacity, strokeColor: activeColor, strokeWeight: 2, clickable: true, editable: true, draggable: false }
+    });
+    drawingManager.setMap(map);
+
+    /* Toolbar */
+    const toolbar = document.createElement('div');
+    Object.assign(toolbar.style, { display:'flex', alignItems:'center', gap:'6px', margin:'12px', background:'#ffffff', border:'1px solid #d7dde8', borderRadius:'10px', boxShadow:'0 14px 34px rgba(15,23,42,0.14)', padding:'6px 8px', fontFamily:"'Inter',sans-serif" });
+
+    // Internal snapshot helper functions retain original properties
+    function makeBtn(label, title, onClick) {
+      const btn = document.createElement('button');
+      btn.innerHTML = label; btn.title = title;
+      Object.assign(btn.style, { display:'flex', alignItems:'center', justifyContent:'center', gap:'5px', minHeight:'34px', padding:'8px 13px', border:'1.5px solid transparent', borderRadius:'8px', background:'transparent', color:'#475569', fontFamily:"'Inter',sans-serif", fontSize:'13px', fontWeight:'700', cursor:'pointer', transition:'all 0.15s', outline:'none', whiteSpace:'nowrap' });
+      btn.onmouseover = () => { if (!btn.dataset.active) { btn.style.background='#f1f5f9'; btn.style.color='#0f172a'; } };
+      btn.onmouseout  = () => { if (!btn.dataset.active) { btn.style.background='transparent'; btn.style.color='#475569'; } };
+      btn.onclick = onClick;
+      return btn;
+    }
+    function setActive(btn)  { btn.dataset.active='1'; btn.style.background='#ccfbf1'; btn.style.color='#0f766e'; btn.style.borderColor='#99f6e4'; }
+    function clearActive(btn){ delete btn.dataset.active; btn.style.background='transparent'; btn.style.color='#475569'; btn.style.borderColor='transparent'; }
+
+    const handBtn  = makeBtn('Hand', 'Pan mode', () => setMode('hand'));
+    const drawBtn  = makeBtn('Draw', 'Draw sector polygon', () => setMode('draw'));
+    const undoBtn  = makeBtn('Undo', 'Undo (Ctrl+Z)', () => undoAction());
+    const redoBtn  = makeBtn('Redo', 'Redo (Ctrl+Y)',  () => redoAction());
+    const div = document.createElement('div');
+    Object.assign(div.style, { width:'1px', height:'26px', background:'#d7dde8', margin:'0 2px', flexShrink:'0' });
+    toolbar.appendChild(handBtn); toolbar.appendChild(drawBtn); toolbar.appendChild(div); toolbar.appendChild(undoBtn); toolbar.appendChild(redoBtn);
+    map.controls[google.maps.ControlPosition.TOP_CENTER].push(toolbar);
+
+    function setMode(mode) {
+  drawingManager.setOptions({ polygonOptions: { fillColor: activeColor, fillOpacity: activeOpacity, strokeColor: activeColor, strokeWeight: 2, clickable:true, editable:true, draggable:false } });
+  const paletteSection = document.getElementById('palette-section');
+  if (mode === 'draw') { drawingManager.setDrawingMode(google.maps.drawing.OverlayType.POLYGON); setActive(drawBtn); clearActive(handBtn); paletteSection.classList.remove('hidden'); }
+  else { drawingManager.setDrawingMode(null); setActive(handBtn); clearActive(drawBtn); paletteSection.classList.add('hidden'); }
+}
+
+    google.maps.event.addListener(drawingManager, 'overlaycomplete', async (event) => {
+
+    setMode('hand');
+
+    if (event.type !== google.maps.drawing.OverlayType.POLYGON) return;
+
+    const polygon = event.overlay;
+
+    polygon.setOptions({
+        fillColor: activeColor,
+        fillOpacity: activeOpacity,
+        strokeColor: activeColor,
+        strokeWeight: 2,
+        editable: true,
+        draggable: false
+    });
+
+    captureState();
+    sectorCounter++;
+
+    const id = 'sector_' + Date.now() + '_' + sectorCounter;
+    const name = 'Sector ' + sectorCounter;
+
+    const labelMarker = makeLabelMarker(polygon, name);
+
+    const sec = {
+    id,
+    dbId: null,
+    name,
+    color: activeColor,
+    opacity: activeOpacity,
+    polygon,
+    labelMarker,
+    students: []};
+
+    polygon.addListener('click', () => { if (bcPickingMode) return; focusSector(id); });
+
+    bindGeometryListeners(sec);
+
+    sectors.push(sec);
+
+    reassignStudents();
+
+    focusSector(id);
+
+    // =========================
+    // SAVE TO FLASK
+    // =========================
+
+    try {
+
+        const path = polygon.getPath();
+
+        const coordinates = [];
+
+        for (let i = 0; i < path.getLength(); i++) {
+
+            const point = path.getAt(i);
+
+            coordinates.push([
+                point.lng(),
+                point.lat()
+            ]);
+        }
+
+        coordinates.push(coordinates[0]);
+
+        const geojson = {
+            type: "Feature",
+            geometry: {
+                type: "Polygon",
+                coordinates: [coordinates]
+            },
+            properties: {
+                students: sec.students
+            }
+        };
+
+        const token =
+            localStorage.getItem("token");
+
+        const response = await fetch(
+            "http://localhost:5000/save-sector",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    color: sec.color,
+                    opacity: sec.opacity,
+                    geojson: geojson
+                })
+            }
+        );
+
+        const data = await response.json();
+        console.log("Save response:", data);
+        sec.dbId = data.sector_id;
+        console.log("DB ID assigned:", sec.dbId);
+        renderSectorList();
+        loadRecommendations();
+
+    }
+    catch (err) {
+
+        console.error(
+            "Error saving sector:",
+            err
+        );
+    }
+});
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey||e.metaKey) && e.key==='z' && !e.shiftKey) { e.preventDefault(); undoAction(); }
+      if ((e.ctrlKey||e.metaKey) && (e.key==='y' || (e.key==='z'&&e.shiftKey))) { e.preventDefault(); redoAction(); }
+    });
+
+    /* Direct JSON import */
+    const importWrapper = document.createElement('div');
+    Object.assign(importWrapper.style, { position:'relative', margin:'12px 8px 12px 12px', fontFamily:"'Inter',sans-serif" });
+    const importBtn = document.createElement('button');
+    importBtn.innerHTML = '<span style="font-size:15px;line-height:1">Import JSON</span>';
+    Object.assign(importBtn.style, { padding:'11px 16px', background:'#0f766e', border:'none', borderRadius:'8px', boxShadow:'0 10px 24px rgba(15,118,110,0.22)', fontSize:'13px', fontWeight:'700', color:'#fff', cursor:'pointer', fontFamily:"'Inter',sans-serif", whiteSpace:'nowrap', transition:'all 0.2s' });
+    importBtn.onmouseover = () => { importBtn.style.background='#0d5f59'; importBtn.style.transform='translateY(-1px)'; };
+    importBtn.onmouseout  = () => { importBtn.style.background='#0f766e'; importBtn.style.transform='translateY(0)'; };
+    importBtn.onclick = () => document.getElementById('json-input').click();
+    importWrapper.appendChild(importBtn);
+    map.controls[google.maps.ControlPosition.TOP_RIGHT].push(importWrapper);
+
+    const logoutBtn = document.createElement('button');
+    logoutBtn.textContent = 'Logout';
+    logoutBtn.style.cssText = 'margin:12px 12px 12px 0;padding:11px 16px;background:#dc2626;border:none;border-radius:8px;box-shadow:0 10px 24px rgba(220,38,38,0.20);font-size:13px;font-weight:700;color:#fff;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap;transition:all 0.2s;';
+    logoutBtn.onmouseover = () => { logoutBtn.style.background='#b91c1c'; };
+    logoutBtn.onmouseout  = () => { logoutBtn.style.background='#dc2626'; };
+    logoutBtn.onclick = () => { location.reload(); };
+    map.controls[google.maps.ControlPosition.TOP_RIGHT].push(logoutBtn);
+
+    loadSectorsFromDB();
+  }
+
+  function renderLoadedStudents() {
+
+    studentMarkers.forEach(m => m.setMap(null));
+    studentMarkers = [];
+
+    sectors.forEach(sec => {
+
+        sec.students.forEach(student => {
+
+            student.sectorId = sec.id;
+
+            placeStudentMarker(
+                student,
+                sec.color
+            );
+
+        });
+
+    });
+    console.log("allStudents:", allStudents.length);
+    console.log("FIRST 10 STUDENTS");
+    console.log(allStudents.slice(0, 10));
+
+    console.log(
+        allStudents.filter(
+            s =>
+                (s.name || "").toLowerCase().includes("school") ||
+                (s.landmark || "").toLowerCase().includes("school")
+        )
+    );
+
+let totalStudents = 0;
+
+sectors.forEach(sec => {
+    totalStudents += sec.students.length;
+});
+
+console.log("Students inside sectors:", totalStudents);
+    placeSchoolMarker();
+    placeBusStopMarkers();
+
+}
+
+  async function loadSectorsFromDB() {
+
+    const token = localStorage.getItem("token");
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:5000/my-sectors",
+            {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            }
+        );
+
+        const dbSectors = await response.json();
+        console.log("TOTAL SECTORS FROM API:", dbSectors.length);
+allStudents = [];
+dbSectors.forEach(s => {
+    console.log(
+        s.id,
+        s.sector_name,
+        s.geojson?.properties?.students?.length
+    );
+});
+
+        console.log("Loaded sectors:", dbSectors);
+
+        // clear existing sectors
+
+        sectors.forEach(sec => {
+            sec.polygon.setMap(null);
+
+            if(sec.labelMarker){
+                sec.labelMarker.setMap(null);
+            }
+        });
+
+        sectors = [];
+
+        dbSectors.forEach(sec => {
+
+            const coords =
+                sec.geojson.geometry.coordinates[0];
+
+            const path = coords.map(([lng, lat]) => ({
+                lat,
+                lng
+            }));
+
+            // remove duplicated closing point
+
+            if (
+                path.length > 1 &&
+                path[0].lat === path[path.length - 1].lat &&
+                path[0].lng === path[path.length - 1].lng
+            ) {
+                path.pop();
+            }
+
+            const polygon =
+                new google.maps.Polygon({
+                    paths: path,
+                    fillColor: sec.color,
+                    fillOpacity: sec.opacity,
+                    strokeColor: sec.color,
+                    strokeWeight: 2,
+                    clickable: true,
+                    editable: true,
+                    draggable: false,
+                    map: map
+                });
+
+            const frontendId =
+                "sector_" + sec.id;
+
+            const labelMarker =
+                makeLabelMarker(
+                    polygon,
+                    sec.sector_name
+                );
+
+            const sectorObj = {
+
+                id: frontendId,
+
+                dbId: sec.id,
+
+                name: sec.sector_name,
+
+                color: sec.color,
+
+                opacity: sec.opacity,
+
+                polygon: polygon,
+
+                labelMarker: labelMarker,
+
+                students:
+                  sec.geojson?.properties?.students || []};
+
+                allStudents.push(...sectorObj.students);  
+
+                console.log(
+                    "Sector:",
+                    sectorObj.name,
+                    "Students:",
+                    sectorObj.students.length
+                );
+
+                console.log(
+                    sectorObj.students
+                );
+
+            polygon.addListener(
+                "click",
+                () => { if (bcPickingMode) return; focusSector(frontendId); }
+            );
+
+            bindGeometryListeners(
+                sectorObj
+            );
+
+            sectors.push(sectorObj);
+            
+            console.log("Added sector:",sectorObj.name,"Current count:",sectors.length);
+        });
+
+        renderSectorList();
+
+        console.log("Restored students:", allStudents.length);
+        renderLoadedStudents();
+        updateRecommendations(dbSectors);
+        loadRecommendations();
+
+        console.log(
+            "Loaded sectors into map:",
+            sectors.length
+        );
+
+
+    }
+    catch(err){
+
+        console.error(
+            "Failed to load sectors",
+            err
+        );
+    }
+}
+
+  /*  GeoJSON loader */
+  function loadGeoJSONData(geojson) {
+    if (geojson.type !== 'FeatureCollection' || !Array.isArray(geojson.features)) throw new Error('Invalid GeoJSON');
+    const bounds = new google.maps.LatLngBounds();
+    const importedStudents = [];
+
+    geojson.features.forEach(feature => {
+      const props = feature.properties || {};
+
+      // Restore polygon sectors
+      if (feature.geometry?.type === 'Polygon') {
+        const coords = feature.geometry.coordinates[0];
+        const color = props.fill || '#1138e3', opacity = typeof props['fill-opacity']==='number' ? props['fill-opacity'] : 0.4;
+        const path = coords.map(([lng,lat]) => { const pt = new google.maps.LatLng(lat,lng); bounds.extend(pt); return pt; });
+        if (path.length>3 && path[0].equals(path[path.length-1])) path.pop();
+        const polygon = new google.maps.Polygon({ paths:path, fillColor:color, fillOpacity:opacity, strokeColor:color, strokeWeight:2, clickable:true, editable:true, draggable:false, map });
+        sectorCounter++;
+        const id='sector_'+Date.now()+'_'+sectorCounter, name=props.name||('Sector '+sectorCounter);
+        const labelMarker=makeLabelMarker(polygon,name);
+        const sec = {
+    id,
+    dbId: props.dbId || null,
+    name,
+    color,
+    opacity,
+    polygon,  
+    labelMarker,
+    students:
+    sec.geojson?.properties?.students || []
+};
+      console.log("Restored sector:",name,"dbId:",props.dbId);
+        bindGeometryListeners(sec); sectors.push(sec);
+        polygon.addListener('click',()=>{ if(bcPickingMode) return; focusSector(id); });
+      }
+
+      // Collect students embedded in this feature's properties
+      if (Array.isArray(props.students)) {
+        props.students.forEach(s => {
+          if (!s.name || isNaN(s.lat) || isNaN(s.lng)) return;
+          // Avoid duplicates if student already exists in allStudents
+          const exists = allStudents.some(e => e.name === s.name && e.lat === s.lat && e.lng === s.lng);
+          if (!exists) {
+            importedStudents.push({
+              name: s.name,
+              lat: s.lat,
+              lng: s.lng,
+              class: s.class || '—',
+              section: s.section || '—',
+              landmark: s.landmark || '—',
+              busStop: s.busStop || '',
+              sectorId: null
+            });
+            bounds.extend(new google.maps.LatLng(s.lat, s.lng));
+          }
+        });
+      }
+    });
+
+    // Merge imported students into allStudents
+    if (importedStudents.length) {
+      allStudents = [...allStudents, ...importedStudents];
+      const st = document.getElementById('csv-status');
+      st.className = 'show';
+      document.getElementById('csv-icon').textContent = '✓';
+      document.getElementById('csv-text').textContent = `${allStudents.length} student${allStudents.length!==1?'s':''} restored`;
+    }
+
+    map.fitBounds(bounds);
+    reassignStudents();
+  }
+
+  function updateRecommendations(data) {
+
+    let html = "";
+
+    data.forEach(sec => {
+
+      const occ = sec.occupancy_pct || 0;
+      const occColor = occ >= 90 ? "#ef4444" : occ >= 50 ? "#22c55e" : "#f59e0b";
+      const occBadge = occ >= 90 ? "red" : occ >= 50 ? "green" : "yellow";
+      const busBadge = (sec.buses_required || 1) > 1 ? "red" : "green";
+      const saved = sec.saved_stops || 0;
+      const stopBadge = saved > 0 ? "green" : "blue";
+
+      let stopsHtml = "";
+      if (sec.grouped_stops && sec.grouped_stops.length) {
+        sec.grouped_stops.forEach((grp, i) => {
+          const allNames = grp.student_names.join(", ");
+          const isMerged = grp.student_count > 1;
+          stopsHtml += `
+            <div class="rec-stop-group" style="flex-direction:column;align-items:flex-start;padding:8px 0;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                <div class="rec-stop-num">${i+1}</div>
+                <strong style="font-size:12px;color:#0f172a;">Stop Zone ${i+1}</strong>
+                <span class="rec-badge ${isMerged ? 'green' : 'blue'}" style="font-size:10px;">${grp.student_count} student${grp.student_count!==1?'s':''} ${isMerged ? 'merged' : 'alone'}</span>
+              </div>
+              <div style="font-size:11px;color:#475569;padding-left:24px;line-height:1.7;">
+                ${isMerged
+                  ? `<div style="color:#16a34a;font-weight:600;margin-bottom:2px;">Merged into 1 shared stop:</div>`
+                  : `<div style="color:#64748b;margin-bottom:2px;">Individual stop (no nearby students):</div>`
+                }
+                ${grp.student_names.map(n => `<div style="display:flex;align-items:center;gap:4px;"><span style="width:5px;height:5px;border-radius:50%;background:#94a3b8;display:inline-block;flex-shrink:0;"></span>${n}</div>`).join('')}
+              </div>
+            </div>`;
+        });
+      } else {
+        stopsHtml = `<div style="color:#94a3b8;font-size:11px;">No student data yet — upload a CSV</div>`;
+      }
+
+      html += `
+      <div class="rec-card">
+        <div class="rec-card-title">📍 ${sec.sector_name}</div>
+        <div class="rec-card-body">
+
+        <div class="rec-section">
+          <div class="rec-section-title">🚌 Bus Recommendation</div>
+          <div class="rec-row"><span>Best Bus Size</span><span>${sec.bus_type || "N/A"}</span></div>
+          <div class="rec-row"><span>Seat Capacity</span><span>${sec.capacity || 0} seats</span></div>
+          <div class="rec-row"><span>Students Enrolled</span><span>${sec.student_count || 0}</span></div>
+          <div class="rec-row"><span>Buses Required</span><span class="rec-badge ${busBadge}">${sec.buses_required || 0} bus${(sec.buses_required||0)!==1?"es":""}</span></div>
+          <div class="rec-bar-wrap">
+            <div class="rec-bar-label"><span>Occupancy</span><span>${occ}%</span></div>
+            <div class="rec-bar"><div class="rec-bar-fill" style="width:${Math.min(occ,100)}%;background:${occColor}"></div></div>
+          </div>
+          <div class="rec-status-box ${occBadge}">${
+            occ >= 90 ? '⚠️ Near full capacity — monitor for overflow' :
+            occ >= 50 ? '✅ Good occupancy — bus is well utilised' :
+            '💡 Low occupancy — consider merging with a nearby sector'
+          }</div>
+        </div>
+
+        <div class="rec-section">
+          <div class="rec-section-title">📌 Stop Optimisation</div>
+          <div style="font-size:11px;color:#475569;margin-bottom:8px;line-height:1.6;padding:6px 8px;background:#eff6ff;border-radius:6px;border-left:3px solid #1138e3;">
+            Students within <strong>1 km</strong> of each other are grouped into a single shared stop.
+          </div>
+          <div class="rec-row"><span>Individual Students</span><span>${sec.current_stops || 0}</span></div>
+          <div class="rec-row"><span>Grouped Stop Zones</span><span>${sec.optimized_stops || 0}</span></div>
+          <div class="rec-row"><span>Stops Saved</span><span class="rec-badge ${stopBadge}">${saved} saved</span></div>
+          ${saved > 0
+            ? `<div class="rec-status-box green">✅ Merging saves <strong>${saved} stop${saved!==1?'s':''}</strong> — shorter route, less fuel.</div>`
+            : `<div class="rec-status-box blue">🔵 Students are spread out — no stops can be merged.</div>`
+          }
+          <div style="margin-top:10px;">
+            <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#94a3b8;margin-bottom:6px;">Stop Zone Details</div>
+            ${stopsHtml}
+          </div>
+        </div>
+
+        </div>
+      </div>`;
+    });
+
+    if (!data.length) {
+      html = `<div style="text-align:center;padding:32px 16px;color:#94a3b8;font-size:13px;line-height:2;"><div style="font-size:32px;margin-bottom:8px;">🚌</div><strong style="color:#64748b;">No sectors yet</strong><br/>Draw a sector on the map<br/>to see bus recommendations.</div>`;
+    }
+
+    recommendationPanel.innerHTML = `
+      <div class="rec-panel-header">
+        <span class="rec-panel-title">🔔 Bus Recommendations</span>
+        <button class="rec-panel-close" onclick="recommendationPanel.style.display='none'">✕</button>
+      </div>
+      <div class="rec-panel-body">${html}</div>`;
+    document.getElementById("recommendationCount").innerText = data.length > 0 ? data.length : "0";
+}
+
+async function loadRecommendations() {
+
+    const token =
+        localStorage.getItem("token");
+
+    const response = await fetch(
+        "http://localhost:5000/sector-recommendations",
+        {
+            headers:{
+                Authorization:
+                    `Bearer ${token}`
+            }
+        }
+    );
+
+    const data =
+        await response.json();
+
+    updateRecommendations(data);
+}
+
+  /*  Geometry listeners  */
+  function bindGeometryListeners(sector) {
+    const poly = sector.polygon;
+    google.maps.event.addListener(poly,'dragstart',() => captureState());
+    google.maps.event.addListener(poly,'dragend',() => { if(sector.labelMarker) sector.labelMarker.setPosition(getCentroid(poly)); reassignStudents(); });
+    const path = poly.getPath();
+    google.maps.event.addListener(path,'insert_at',() => { captureState(); if(sector.labelMarker) sector.labelMarker.setPosition(getCentroid(poly)); reassignStudents(); });
+    google.maps.event.addListener(path,'remove_at',() => { captureState(); if(sector.labelMarker) sector.labelMarker.setPosition(getCentroid(poly)); reassignStudents(); });
+    let editing=false, editTimer=null;
+    google.maps.event.addListener(path,'set_at',(index,prev) => {
+      if(isApplyingHistoryState) return;
+      if(!editing && prev) {
+        const before=JSON.parse(takeSnapshot()), snap=before.find(s=>s.id===sector.id);
+        if(snap && snap.pathCoordinates[index]) snap.pathCoordinates[index]={lat:prev.lat(),lng:prev.lng()};
+        const raw=JSON.stringify(before);
+        if(!undoStack.length||undoStack[undoStack.length-1]!==raw) undoStack.push(raw);
+        redoStack=[]; editing=true;
+      }
+      clearTimeout(editTimer); editTimer=setTimeout(()=>{editing=false;},250);
+      if(sector.labelMarker) sector.labelMarker.setPosition(getCentroid(poly));
+      reassignStudents();
+    });
+  }
+
+  /*  Helpers  */
+  function getCentroid(polygon) { const p=polygon.getPath(); let lat=0,lng=0,n=p.getLength(); for(let i=0;i<n;i++){lat+=p.getAt(i).lat();lng+=p.getAt(i).lng();} return {lat:lat/n,lng:lng/n}; }
+  function makeLabelMarker(polygon,name) { return new google.maps.Marker({position:getCentroid(polygon),map,icon:{path:google.maps.SymbolPath.CIRCLE,scale:0},label:{text:name,color:'#1a1b24',fontSize:'11px',fontWeight:'700',fontFamily:'Inter,sans-serif'},zIndex:5}); }
+  function updateLabelMarker(sector) { if(sector.labelMarker) sector.labelMarker.setMap(null); sector.labelMarker=makeLabelMarker(sector.polygon,sector.name); }
+
+  /*  Sector list */
+  function renderSectorList() {
+    const list=document.getElementById('sector-list'),empty=document.getElementById('empty-state'),countEl=document.getElementById('sector-count');
+    countEl.textContent=sectors.length; empty.style.display=sectors.length?'none':'block'; list.innerHTML='';
+    // const analysis = getSectorRecommendation(sec);
+    sectors.forEach(sec=>{
+      console.log("Sector Render:",sec.name,"id=", sec.id,"dbId=", sec.dbId);
+      const item=document.createElement('div'); item.className='sector-item'; item.id='item_'+sec.id;
+      item.style.setProperty('--sector-color', sec.color);
+      const badge=sec.students.length>0?`<span class="people-badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>${sec.students.length}</span>`:'';
+      item.innerHTML=`<div class="sector-item-top"><div class="sector-dot" style="background:${sec.color}"></div><div class="sector-title-wrap"><span class="sector-name-display" ondblclick="startRename('${sec.id}',this)">${sec.name}</span><div class="sector-meta">${sec.students.length} student${sec.students.length!==1?'s':''}</div></div>${badge}<div class="sector-actions"><button class="icon-btn" title="Zoom to" onclick="zoomTo('${sec.id}')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="5"/></svg></button><button class="icon-btn del" title="Delete"onclick="console.log('DELETE CLICKED', ${sec.dbId}); deleteSector(${sec.dbId})"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div><div class="sector-info-row"><span class="sector-chip strong">${sec.polygon.getPath().getLength()} points</span></div>`;
+      item.onclick=(e)=>{ if(['BUTTON','INPUT'].includes(e.target.tagName)||e.target.classList.contains('sector-name-display')) return; zoomTo(sec.id); focusSector(sec.id); };
+      list.appendChild(item);
+    });
+    scheduleAutosave();
+  }
+
+  function focusSector(id) { document.querySelectorAll('.sector-item').forEach(el=>el.classList.remove('focused')); const el=document.getElementById('item_'+id); if(el){el.classList.add('focused');el.scrollIntoView({behavior:'smooth',block:'nearest'});} }
+
+  function startRename(id,nameEl) {
+    const sec=sectors.find(s=>s.id===id); if(!sec) return;
+    const input=document.createElement('input'); input.className='sector-name-input'; input.value=sec.name; nameEl.replaceWith(input); input.focus(); input.select();
+    const commit=()=>{ if(input.value.trim()!==sec.name){captureState();sec.name=input.value.trim()||sec.name;updateLabelMarker(sec);} renderSectorList(); focusSector(id); };
+    input.onblur=commit; input.onkeydown=(e)=>{ if(e.key==='Enter') input.blur(); if(e.key==='Escape'){input.value=sec.name;input.blur();} };
+  }
+
+  function zoomTo(id) { const sec=sectors.find(s=>s.id===id); if(!sec) return; const b=new google.maps.LatLngBounds(); sec.polygon.getPath().forEach(p=>b.extend(p)); map.fitBounds(b,{top:60,bottom:60,left:60,right:60}); focusSector(id); }
+
+  async function deleteSector(id){
+
+    console.log("Deleting sector id:", id);
+
+    const token = localStorage.getItem("token");
+
+    try{
+
+        const response = await fetch(
+            `http://localhost:5000/delete-sector/${id}`,
+            {
+                method: "DELETE",
+                headers:{
+                    "Authorization": `Bearer ${token}`
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        console.log("Delete response:", data);
+
+        if(response.ok){
+
+            // Remove polygon from map
+            const sector = sectors.find(s => s.dbId === id);
+
+            if(sector){
+
+                sector.polygon.setMap(null);
+
+                if(sector.labelMarker){
+                    sector.labelMarker.setMap(null);
+                }
+            }
+
+            // Remove from frontend array
+            sectors = sectors.filter(s => s.dbId !== id);
+
+            // Re-number remaining sectors to match DB reorder
+            data.remaining_sectors.forEach(rem => {
+              const sec = sectors.find(s => s.dbId === rem.id);
+              if (sec) {
+                sec.name = rem.sector_name;
+                updateLabelMarker(sec);
+              }
+            });
+
+            renderSectorList();
+            loadRecommendations();
+
+            showToast("Sector deleted");
+        }
+
+    }
+    catch(err){
+        console.error("Delete error:", err);
+    }
+}
+
+async function clearAllSectors() {
+    const confirmDelete = confirm("?? Are you sure you want to delete ALL sectors? This cannot be undone.");
+
+    if (!confirmDelete) return;
+
+    try {
+        const token = localStorage.getItem("token"); // your JWT token
+
+        const response = await fetch("http://localhost:5000/clear-all-data", {
+            method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Failed to clear sectors");
+        }
+
+        sectors.forEach(s => {
+    s.polygon.setMap(null);
+    if (s.labelMarker) s.labelMarker.setMap(null);
+});
+sectors = [];
+sectorCounter = 0;
+renderSectorList();
+updateRecommendations([]);
+showToast("✓ All sectors deleted");
+
+
+    } catch (error) {
+        console.error("Clear all error:", error);
+        alert("? Error clearing sectors: " + error.message);
+    }
+}
+
+  function clearAll() { if(!sectors.length||!confirm('Delete all sectors and students?')) return; captureState(); sectors.forEach(s=>{s.polygon.setMap(null);s.labelMarker.setMap(null);}); sectors=[];sectorCounter=0; clearStudents(true); renderSectorList(); }
+
+  /*  Point-in-polygon  */
+  function pointInPolygon(lat,lng,polygon) { const p=polygon.getPath(); let inside=false,n=p.getLength(),j=n-1; for(let i=0;i<n;i++){const xi=p.getAt(i).lng(),yi=p.getAt(i).lat(),xj=p.getAt(j).lng(),yj=p.getAt(j).lat(); if(((yi>lat)!==(yj>lat))&&(lng<((xj-xi)*(lat-yi))/(yj-yi)+xi)) inside=!inside; j=i;} return inside; }
+  function findSector(lat,lng) { for(const s of sectors){if(pointInPolygon(lat,lng,s.polygon)) return s;} return null; }
+
+  /*  CSV */
+  function handleCSV(event) {
+    const file=event.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=(e)=>{ try {
+      const lines=e.target.result.trim().split('\n').map(l=>l.trim()).filter(Boolean);
+      if(lines.length<2) throw new Error('Need a header row + at least one student');
+      const header=lines[0].split(',').map(h=>h.trim().toLowerCase());
+      const col=(names)=>header.findIndex(h=>names.some(n=>h.includes(n)));
+      const iName=col(['name']),iLat=col(['lat']),iLng=col(['lon','lng']);
+      const iClass=col(['class','grade','std']),iSec=col(['sec','section','div']);
+      const iLandmark=col(['landmark','area','locality','place','address']);
+      const iBusStop=col(['bus_stop','busstop','bus stop','stop']);
+      if(iName<0||iLat<0||iLng<0) throw new Error('CSV needs: Name, Latitude, Longitude');
+      clearStudents(true); allStudents=[];
+      lines.slice(1).forEach(line=>{
+        const cols=line.split(',').map(c=>c.trim());
+        const name=cols[iName]||'',lat=parseFloat(cols[iLat]),lng=parseFloat(cols[iLng]);
+        const cls=iClass>=0?(cols[iClass]||'—'):'—',sec=iSec>=0?(cols[iSec]||'—'):'—';
+        const lmk=iLandmark>=0?(cols[iLandmark]||'—'):'—';
+        const busStop=iBusStop>=0?(cols[iBusStop]||''):'';
+        if(!name||isNaN(lat)||isNaN(lng)) return;
+        allStudents.push({name,lat,lng,class:cls,section:sec,landmark:lmk,busStop,sectorId:null});
+      });
+      reassignStudents();
+      const realStudents = allStudents.filter(s => !isSchoolEntry(s));
+      const busStopCount = [...new Set(allStudents.map(s => s.busStop).filter(v => v && v !== ''))].length;
+      const st=document.getElementById('csv-status'); st.className='show'; document.getElementById('csv-icon').textContent='✓'; document.getElementById('csv-text').textContent=`${realStudents.length} students · ${busStopCount} bus stops loaded`; showToast(`${realStudents.length} students + ${busStopCount} bus stops loaded`);
+    } catch(err) { const st=document.getElementById('csv-status'); st.className='show error'; document.getElementById('csv-icon').textContent='✓'; document.getElementById('csv-text').textContent=err.message; } };
+    reader.readAsText(file); event.target.value='';
+  }
+
+  function reassignStudents() {
+    studentMarkers.forEach(m=>m.setMap(null)); studentMarkers=[]; sectors.forEach(s=>s.students=[]);
+    allStudents.forEach(student=>{
+      const sec=findSector(student.lat,student.lng); student.sectorId=sec?sec.id:null;
+      if(sec) sec.students.push(student);
+      placeStudentMarker(student,sec?sec.color:'#9e9e9e');
+    });
+    placeSchoolMarker();
+    placeBusStopMarkers();
+    renderSectorList();
+  }
+
+  function isSchoolEntry(student) {
+    return student.name.trim().toLowerCase() === 'school' || (student.landmark && student.landmark.trim().toLowerCase() === 'school');
+  }
+
+  function hasBusStop(student) {
+    return student.busStop && student.busStop.trim() !== '' && student.busStop.trim() !== '—';
+  }
+
+  function placeBusStopMarkers() {
+    busStopMarkers.forEach(m => m.setMap(null));
+    busStopMarkers = [];
+    // Group students by Bus_Stop column value
+    const seen = {};
+    allStudents.forEach(student => {
+      if (isSchoolEntry(student)) return;
+      if (!hasBusStop(student)) return;
+      const key = student.busStop.trim();
+      if (!seen[key]) {
+        seen[key] = { latSum: student.lat, lngSum: student.lng, name: key, count: 1 };
+      } else {
+        seen[key].count++;
+        seen[key].latSum += student.lat;
+        seen[key].lngSum += student.lng;
+      }
+    });
+    Object.values(seen).forEach(stop => {
+      const lat = stop.latSum / stop.count;
+      const lng = stop.lngSum / stop.count;
+      const svgBus = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">
+        <filter id="bs" x="-30%" y="-20%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="rgba(0,0,0,0.38)"/></filter>
+        <ellipse cx="22" cy="49" rx="8" ry="3" fill="rgba(0,0,0,0.18)"/>
+        <rect x="4" y="6" width="36" height="36" rx="8" fill="#FFD700" filter="url(#bs)" stroke="#E6B800" stroke-width="1.5"/>
+        <rect x="8" y="10" width="11" height="8" rx="2" fill="#fff" opacity="0.9"/>
+        <rect x="25" y="10" width="11" height="8" rx="2" fill="#fff" opacity="0.9"/>
+        <rect x="6" y="26" width="32" height="2" rx="1" fill="#E6B800" opacity="0.5"/>
+        <circle cx="12" cy="38" r="4" fill="#333"/>
+        <circle cx="12" cy="38" r="2" fill="#888"/>
+        <circle cx="32" cy="38" r="4" fill="#333"/>
+        <circle cx="32" cy="38" r="2" fill="#888"/>
+        <text x="22" y="26" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" font-weight="800" fill="#333">BUS</text>
+        <line x1="22" y1="44" x2="22" y2="50" stroke="#999" stroke-width="1.5"/>
+      </svg>`;
+      const marker = new google.maps.Marker({
+        position: { lat, lng },
+        map,
+        title: stop.name,
+        icon: { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svgBus), scaledSize: new google.maps.Size(44, 52), anchor: new google.maps.Point(22, 52) },
+        zIndex: 15
+      });
+      const iw = new google.maps.InfoWindow({
+        content: `<div class="student-popup"><div class="sp-name" style="color:#b8860b;">🚌 ${stop.name}</div><div class="sp-row"><span class="sp-label">STUDENTS</span><span class="sp-val">${stop.count}</span></div><div class="sp-row"><span class="sp-label">TYPE</span><span class="sp-val">Bus Stop</span></div></div>`,
+        pixelOffset: new google.maps.Size(0, -52)
+      });
+      marker.addListener('click', () => { if (openInfoWindow) openInfoWindow.close(); iw.open(map, marker); openInfoWindow = iw; });
+      busStopMarkers.push(marker);
+    });
+  }
+
+  function placeSchoolMarker() {
+
+    console.log("placeSchoolMarker called");
+
+    if (schoolMarker) {
+        schoolMarker.setMap(null);
+        schoolMarker = null;
+    }
+
+    // Find school row from loaded students
+    const school = allStudents.find(s => isSchoolEntry(s));
+
+    console.log("School found:", school);
+
+    if (!school) {
+        console.log("No school found in allStudents");
+        return;
+    }
+
+    const svgSchool = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="52" height="64" viewBox="0 0 52 64">
+      <filter id="sch" x="-30%" y="-20%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="rgba(0,0,0,0.45)"/>
+      </filter>
+
+      <ellipse cx="26" cy="61" rx="10" ry="3.5" fill="rgba(0,0,0,0.22)"/>
+
+      <path d="M26 3C15.5 3 7 11.5 7 22c0 12 19 39 19 39S45 34 45 22C45 11.5 36.5 3 26 3z"
+            fill="#1138E3"
+            filter="url(#sch)"/>
+
+      <circle cx="26" cy="22" r="15" fill="white"/>
+
+      <rect x="16" y="20" width="20" height="13" rx="1" fill="#1138E3"/>
+      <polygon points="14,21 26,13 38,21" fill="#0024b0"/>
+
+      <rect x="22" y="25" width="8" height="8" rx="1" fill="white"/>
+      <rect x="24" y="17" width="4" height="3" rx="0.5" fill="#FFD700"/>
+
+      <text x="26"
+            y="50"
+            text-anchor="middle"
+            font-size="7"
+            font-family="Arial"
+            font-weight="bold"
+            fill="white">
+            SCHOOL
+      </text>
+    </svg>
+    `;
+
+    schoolMarker = new google.maps.Marker({
+        position: {
+            lat: Number(school.lat),
+            lng: Number(school.lng)
+        },
+        map: map,
+        title: "School",
+        icon: {
+            url:
+                "data:image/svg+xml;charset=UTF-8," +
+                encodeURIComponent(svgSchool),
+            scaledSize: new google.maps.Size(52, 64),
+            anchor: new google.maps.Point(26, 64)
+        },
+        zIndex: 999
+    });
+
+    const iw = new google.maps.InfoWindow({
+        content: `
+            <div class="student-popup">
+                <div class="sp-name" style="color:#1138E3;">
+                    ? School
+                </div>
+            </div>
+        `
+    });
+
+    schoolMarker.addListener("click", () => {
+
+        if (openInfoWindow) {
+            openInfoWindow.close();
+        }
+
+        iw.open(map, schoolMarker);
+        openInfoWindow = iw;
+    });
+
+    console.log("School marker created successfully");
+}
+
+  function placeStudentMarker(student,color) {
+    // Skip school entry only  it gets its own special marker
+    if (isSchoolEntry(student)) return;
+    const svgPin=`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="46" viewBox="0 0 36 46"><filter id="shadow" x="-30%" y="-20%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,0.35)"/></filter><ellipse cx="18" cy="43" rx="7" ry="3" fill="rgba(0,0,0,0.18)"/><path d="M18 2C10.268 2 4 8.268 4 16c0 9 14 28 14 28S32 25 32 16C32 8.268 25.732 2 18 2z" fill="${color}" filter="url(#shadow)"/><circle cx="18" cy="16" r="7" fill="white" opacity="0.9"/><text x="18" y="20" text-anchor="middle" font-size="9" font-family="Inter,sans-serif" font-weight="700" fill="${color}">${student.name.charAt(0).toUpperCase()}</text></svg>`;
+    const marker=new google.maps.Marker({position:{lat:student.lat,lng:student.lng},map,title:student.name,icon:{url:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svgPin),scaledSize:new google.maps.Size(36,46),anchor:new google.maps.Point(18,46)},zIndex:20});
+    const sec=sectors.find(s=>s.id===student.sectorId);
+    const sectorInfo=sec?`<div class="sp-sector"><div class="sp-dot" style="background:${sec.color}"></div><span style="color:#5f6368;">${sec.name}</span></div>`:`<div class="sp-sector"><div class="sp-dot" style="background:#9e9e9e"></div><span style="color:#9aa0a6;">Outside sectors</span></div>`;
+    const lmkRow=student.landmark&&student.landmark!=='—'?`<div class="sp-row"><span class="sp-label">LANDMARK</span><span class="sp-val">${student.landmark}</span></div>`:'';
+    const busStopRow=student.busStop&&student.busStop.trim()&&student.busStop!=='🚌'?`<div class="sp-row"><span class="sp-label">BUS STOP</span><span class="sp-val"> ${student.busStop}</span></div>`:'';
+    const iw=new google.maps.InfoWindow({content:`<div class="student-popup"><div class="sp-name">${student.name}</div><div class="sp-row"><span class="sp-label">CLASS</span><span class="sp-val">${student.class}</span></div><div class="sp-row"><span class="sp-label">SECTION</span><span class="sp-val">${student.section}</span></div>${lmkRow}${busStopRow}${sectorInfo}</div>`,pixelOffset:new google.maps.Size(0,-46)});
+    marker.addListener('click',()=>{ if(openInfoWindow) openInfoWindow.close(); iw.open(map,marker); openInfoWindow=iw; if(sec) focusSector(sec.id); });
+    studentMarkers.push(marker);
+  }
+
+  function clearStudents(silent=false) { studentMarkers.forEach(m=>m.setMap(null)); studentMarkers=[]; allStudents=[]; sectors.forEach(s=>s.students=[]); if(openInfoWindow){openInfoWindow.close();openInfoWindow=null;} busStopMarkers.forEach(m=>m.setMap(null)); busStopMarkers=[]; if(schoolMarker){schoolMarker.setMap(null);schoolMarker=null;} document.getElementById('csv-status').className=''; renderSectorList(); if(!silent) showToast('Students cleared'); }
+
+  /*  GeoJSON import/export  */
+  function buildGeoJSONSnapshot() {
+
+    const features = sectors.map(sec => {
+
+        const p = sec.polygon.getPath();
+        const coords = [];
+
+        for (let i = 0; i < p.getLength(); i++) {
+            coords.push([
+                p.getAt(i).lng(),
+                p.getAt(i).lat()
+            ]);
+        }
+
+        if (coords.length > 0) {
+            coords.push([
+                coords[0][0],
+                coords[0][1]
+            ]);
+        }
+
+        return {
+            type: 'Feature',
+
+            geometry: {
+                type: 'Polygon',
+                coordinates: [coords]
+            },
+
+            properties: {
+
+                // IMPORTANT
+                dbId: sec.dbId,
+
+                name: sec.name,
+                fill: sec.color,
+                stroke: sec.color,
+                'fill-opacity': sec.opacity,
+
+                students: sec.students.map(s => ({
+                    name: s.name,
+                    lat: s.lat,
+                    lng: s.lng,
+                    class: s.class,
+                    section: s.section,
+                    landmark: s.landmark,
+                    busStop: s.busStop || ''
+                }))
+            }
+        };
+    });
+
+    const outside = allStudents.filter(
+        s => s.sectorId === null
+    );
+
+    if (outside.length) {
+
+        features.push({
+
+            type: 'Feature',
+
+            geometry: {
+                type: 'Point',
+                coordinates: [0, 0]
+            },
+
+            properties: {
+
+                name: 'Outside Sectors',
+                fill: '#9e9e9e',
+                stroke: '#9e9e9e',
+                'fill-opacity': 0,
+
+                students: outside.map(s => ({
+                    name: s.name,
+                    lat: s.lat,
+                    lng: s.lng,
+                    class: s.class,
+                    section: s.section,
+                    landmark: s.landmark
+                }))
+            }
+        });
+    }
+
+    return {
+        type: 'FeatureCollection',
+        features
+    };
+} 
+
+  function scheduleAutosave() {
+    clearTimeout(autosaveTimer);
+    autosaveTimer=setTimeout(()=>{ try{ localStorage.setItem(AUTO_SAVE_KEY, JSON.stringify(buildGeoJSONSnapshot())); } catch(err){} }, 250);
+  }
+
+  function restoreAutosave() {
+    try {
+      const raw=localStorage.getItem(AUTO_SAVE_KEY);
+      if(!raw) return;
+      const snapshot=JSON.parse(raw);
+      if(snapshot?.type==='FeatureCollection' && Array.isArray(snapshot.features) && snapshot.features.length) {
+        loadGeoJSONData(snapshot);
+        showToast('Autosaved map restored');
+      }
+    } catch(err) {}
+  }
+
+  function importGeoJSON(event) { const file=event.target.files[0]; if(!file) return; const r=new FileReader(); r.onload=(e)=>{try{loadGeoJSONData(JSON.parse(e.target.result));showToast('Loaded local JSON ✓');scheduleAutosave();}catch{showToast('Error parsing file');}}; r.readAsText(file); event.target.value=''; }
+
+  async function exportGeoJSON() {
+    if(!sectors.length){showToast('No sectors to export');return;}
+    const blob=new Blob([JSON.stringify(buildGeoJSONSnapshot(),null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url; a.download=`SectorMap_${Date.now()}.geojson`; a.click(); URL.revokeObjectURL(url); showToast('Saved to file ');
+  }
+
+
+  /*  Get Students  */
+  let _gsLastJson = null;
+
+  function sortClassValues(vals) {
+    return [...vals].sort((a,b) => {
+      const na = parseFloat(String(a).match(/\d+(\.\d+)?/)?.[0]);
+      const nb = parseFloat(String(b).match(/\d+(\.\d+)?/)?.[0]);
+      if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+      if (!isNaN(na) && isNaN(nb)) return -1;
+      if (isNaN(na) && !isNaN(nb)) return 1;
+      return String(a).localeCompare(String(b), undefined, { numeric:true, sensitivity:'base' });
+    });
+  }
+
+  function fillGsSelect(id, vals, allLabel) {
+    const el = document.getElementById(id);
+    const cur = el.value;
+    el.innerHTML = `<option value="">${allLabel}</option>`;
+    vals.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = v;
+      if (v === cur) o.selected = true;
+      el.appendChild(o);
+    });
+    if (cur && !vals.includes(cur)) el.value = '';
+  }
+
+  function getGsFilteredStudents(includeLandmark=false) {
+    const filterClass = document.getElementById('gsClassFilter').value.trim().toLowerCase();
+    const filterSection = document.getElementById('gsSectionFilter').value.trim().toLowerCase();
+    const filterArea = document.getElementById('gsAreaFilter').value.trim();
+    const filterLandmark = includeLandmark ? document.getElementById('gsLandmarkFilter').value.trim().toLowerCase() : '';
+
+    let sourceStudents = allStudents;
+    if (filterArea) {
+      const sec = sectors.find(s => s.name === filterArea);
+      sourceStudents = sec ? sec.students : [];
+    }
+
+    return sourceStudents.filter(s => {
+      if (filterClass && s.class.toLowerCase() !== filterClass) return false;
+      if (filterSection && s.section.toLowerCase() !== filterSection) return false;
+      if (filterLandmark && (s.landmark || '—').toLowerCase() !== filterLandmark) return false;
+      return true;
+    });
+  }
+
+  function refreshGsLandmarkOptions() {
+    const filteredStudents = getGsFilteredStudents(false);
+    const landmarks = [...new Set(filteredStudents.map(s => s.landmark).filter(v => v && v !== '—'))]
+      .sort((a,b) => String(a).localeCompare(String(b), undefined, { numeric:true, sensitivity:'base' }));
+    fillGsSelect('gsLandmarkFilter', landmarks, 'All Landmarks');
+  }
+
+  function openGetStudents() {
+    if (!allStudents.length && !sectors.length) { showToast('Load students or draw sectors first'); return; }
+    const classes = sortClassValues([...new Set(allStudents.map(s => s.class).filter(v => v && v !== '—'))]);
+    const secs = [...new Set(allStudents.map(s => s.section).filter(v => v && v !== '—'))]
+      .sort((a,b) => String(a).localeCompare(String(b), undefined, { numeric:true, sensitivity:'base' }));
+    const areas = sectors.map(s => s.name)
+      .sort((a,b) => String(a).localeCompare(String(b), undefined, { numeric:true, sensitivity:'base' }));
+
+    fillGsSelect('gsClassFilter', classes, 'All Classes');
+    fillGsSelect('gsSectionFilter', secs, 'All Sections');
+    fillGsSelect('gsAreaFilter', areas, 'All Areas');
+    refreshGsLandmarkOptions();
+
+    ['gsAreaFilter','gsClassFilter','gsSectionFilter'].forEach(id => {
+      document.getElementById(id).onchange = refreshGsLandmarkOptions;
+    });
+
+    document.getElementById('gsOverlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeGetStudents() {
+    document.getElementById('gsOverlay').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  function resetGsFilter() {
+    document.getElementById('gsClassFilter').value   = '';
+    document.getElementById('gsSectionFilter').value = '';
+    document.getElementById('gsAreaFilter').value    = '';
+    refreshGsLandmarkOptions();
+    document.getElementById('gsLandmarkFilter').value = '';
+    document.getElementById('gsResultBadge').style.display = 'none';
+    document.getElementById('gsEmptyState').style.display  = 'block';
+    document.getElementById('gsJsonWrap').style.display    = 'none';
+    _gsLastJson = null;
+  }
+
+    function getSectorRecommendation(sector){
+
+      const studentCount = sector.students.length;
+
+      const stopCounts = {};
+
+      sector.students.forEach(student => {
+
+          const stop = student.busStop || "Unknown";
+
+          stopCounts[stop] = (stopCounts[stop] || 0) + 1;
+      });
+
+      let busSuggestion = "";
+
+      if(studentCount <= 20){
+          busSuggestion = "20 Seater";
+      }
+      else if(studentCount <= 30){
+          busSuggestion = "30 Seater";
+      }
+      else if(studentCount <= 40){
+          busSuggestion = "40 Seater";
+      }
+      else if(studentCount <= 50){
+          busSuggestion = "50 Seater";
+      }
+      else{
+          busSuggestion = "Multiple Buses Required";
+      }
+
+      return {
+          students: studentCount,
+          busStops: stopCounts,
+          recommendation: busSuggestion
+      };
+  }
+
+  function applyGsFilter() {
+    const filterClass    = document.getElementById('gsClassFilter').value.trim().toLowerCase();
+    const filterSection  = document.getElementById('gsSectionFilter').value.trim().toLowerCase();
+    const filterArea     = document.getElementById('gsAreaFilter').value.trim();
+    const filterLandmark = document.getElementById('gsLandmarkFilter').value.trim().toLowerCase();
+
+    // Determine which sectors to include
+    let targetSectors = sectors;
+    if (filterArea) {
+      targetSectors = sectors.filter(s => s.name === filterArea);
+    }
+
+    const features = [];
+    let totalStudents = 0;
+
+    targetSectors.forEach((sec, idx) => {
+      // Filter students within this sector by class, section, and landmark (CSV field)
+      let studs = sec.students.filter(s => {
+        if (filterClass    && s.class.toLowerCase()    !== filterClass)    return false;
+        if (filterSection  && s.section.toLowerCase()  !== filterSection)  return false;
+        if (filterLandmark && (s.landmark||'—').toLowerCase() !== filterLandmark) return false;
+        return true;
+      });
+
+      if (!studs.length) return; // Skip sectors with no matching students
+
+      // Build polygon coordinates (closed ring)
+      const p = sec.polygon.getPath();
+      const coords = [];
+      for (let i = 0; i < p.getLength(); i++) coords.push([p.getAt(i).lng(), p.getAt(i).lat()]);
+      if (coords.length) coords.push([coords[0][0], coords[0][1]]);
+
+      features.push({
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [coords] },
+        properties: {
+          name: sec.name,
+          dbId: idx + 1,
+          fill: sec.color,
+          stroke: sec.color,
+          'fill-opacity': sec.opacity,
+          students: studs.map(s => ({
+            name: s.name,
+            lat: s.lat,
+            lng: s.lng,
+            class: s.class,
+            section: s.section,
+            landmark: s.landmark||'—'
+          }))
+        }
+      });
+      totalStudents += studs.length;
+    });
+
+    // Also include students outside sectors if no area/landmark filter
+    if (!filterArea) {
+      const outside = allStudents.filter(s => {
+        if (s.sectorId !== null) return false;
+        if (filterClass    && s.class.toLowerCase()    !== filterClass)    return false;
+        if (filterSection  && s.section.toLowerCase()  !== filterSection)  return false;
+        if (filterLandmark && (s.landmark||'—').toLowerCase() !== filterLandmark) return false;
+        return true;
+      });
+      if (outside.length) {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [0, 0] },
+          properties: {
+            name: 'Outside Sectors',
+            dbId: 0,
+            fill: '#9e9e9e',
+            stroke: '#9e9e9e',
+            'fill-opacity': 0,
+            students: outside.map(s => ({ name: s.name, lat: s.lat, lng: s.lng, class: s.class, section: s.section, landmark: s.landmark||'—' }))
+          }
+        });
+        totalStudents += outside.length;
+      }
+    }
+
+    const result = { type: 'FeatureCollection', features };
+    _gsLastJson = JSON.stringify(result, null, 2);
+
+    const badge = document.getElementById('gsResultBadge');
+    badge.textContent = `${totalStudents} student${totalStudents !== 1 ? 's' : ''} · ${features.length} sector${features.length !== 1 ? 's' : ''}`;
+    badge.style.display = 'inline-block';
+
+    const empty   = document.getElementById('gsEmptyState');
+    const wrap    = document.getElementById('gsJsonWrap');
+    const jsonBox = document.getElementById('gsJsonBox');
+
+    if (!totalStudents) {
+      empty.innerHTML = '<span>🔍</span>No students match the selected filters.<br/>Try broadening your search.';
+      empty.style.display = 'block';
+      wrap.style.display  = 'none';
+    } else {
+      empty.style.display = 'none';
+      wrap.style.display  = 'block';
+      jsonBox.textContent = _gsLastJson;
+    }
+  }
+
+  function gsClipboard() {
+    if (!_gsLastJson) return;
+    navigator.clipboard.writeText(_gsLastJson).then(() => showToast('Copied to clipboard ✓')).catch(() => {
+      // Fallback
+      const ta = document.createElement('textarea'); ta.value = _gsLastJson;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('Copied ✓');
+    });
+  }
+
+  function gsDownload() {
+    if (!_gsLastJson) return;
+    const filters = [
+      document.getElementById('gsClassFilter').value,
+      document.getElementById('gsSectionFilter').value,
+      document.getElementById('gsAreaFilter').value,
+      document.getElementById('gsLandmarkFilter').value
+    ].filter(Boolean).join('_') || 'all';
+    const blob = new Blob([_gsLastJson], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `Students_${filters}_${Date.now()}.geojson`; a.click();
+    URL.revokeObjectURL(url);
+    showToast('Downloaded ✓');
+  }
+
+  /* -- Bus Availability Checker -- */
+  let bcPickingMode = false;
+  let bcMapClickListener = null;
+  let bcPolygonListeners = [];
+
+  function openBusCheck() {
+    document.getElementById('busCheckOverlay').classList.add('show');
+    document.getElementById('bcResult').style.display = 'none';
+    document.getElementById('bcLat').value = '';
+    document.getElementById('bcLng').value = '';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeBusCheck() {
+    const overlay = document.getElementById('busCheckOverlay');
+    overlay.style.display = 'none';
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    bcPickingMode = false;
+    if (map) map.setOptions({ draggableCursor: '' });
+    if (bcMapClickListener) { google.maps.event.removeListener(bcMapClickListener); bcMapClickListener = null; }
+    bcPolygonListeners.forEach(l => google.maps.event.removeListener(l));
+    bcPolygonListeners = [];
+  }
+
+  function toggleMapPick() {
+    if (bcPickingMode) { stopMapPick(); return; }
+    bcPickingMode = true;
+    document.getElementById('busCheckOverlay').style.display = 'none';
+    showToast('Click anywhere on the map to pick location');
+    map.setOptions({ draggableCursor: 'crosshair' });
+
+    const handlePick = (e) => {
+      const lat = e.latLng.lat().toFixed(6);
+      const lng = e.latLng.lng().toFixed(6);
+      document.getElementById('bcLat').value = lat;
+      document.getElementById('bcLng').value = lng;
+      stopMapPick();
+      runBusCheck();
+    };
+
+    // Listen on map (empty areas) AND all sector polygons
+    bcMapClickListener = map.addListener('click', (e) => { e.stop(); handlePick(e); });
+    sectors.forEach(sec => {
+      const pl = google.maps.event.addListener(sec.polygon, 'click', (e) => { e.stop(); handlePick(e); });
+      bcPolygonListeners.push(pl);
+    });
+  }
+
+  function stopMapPick() {
+    bcPickingMode = false;
+    if (map) map.setOptions({ draggableCursor: '' });
+    if (bcMapClickListener) { google.maps.event.removeListener(bcMapClickListener); bcMapClickListener = null; }
+    bcPolygonListeners.forEach(l => google.maps.event.removeListener(l));
+    bcPolygonListeners = [];
+    document.getElementById('busCheckOverlay').style.display = 'flex';
+  }
+
+  function getBusInfoForCount(count) {
+    if (count <= 20) return { type: '20 Seater', capacity: 20 };
+    if (count <= 35) return { type: '35 Seater', capacity: 35 };
+    return { type: '50 Seater', capacity: 50 };
+  }
+
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371, toRad = x => x * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  async function runBusCheck() {
+    const lat = parseFloat(document.getElementById('bcLat').value);
+    const lng = parseFloat(document.getElementById('bcLng').value);
+    const resultEl = document.getElementById('bcResult');
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = '<div style="text-align:center;padding:16px;color:#64748b;font-size:13px;">Checking...</div>';
+
+    if (isNaN(lat) || isNaN(lng)) {
+      resultEl.innerHTML = '<div class="bc-result-card none"><div class="bc-result-title">Invalid Input</div><div style="font-size:12px;color:#64748b;">Please enter valid latitude and longitude values.</div></div>';
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5000/check-bus-availability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ lat, lng })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        resultEl.innerHTML = `<div class="bc-result-card none"><div class="bc-result-title">Error</div><div style="font-size:12px;color:#64748b;">${data.error || 'Server error'}</div></div>`;
+        return;
+      }
+
+      let html = '';
+
+      // Sector result
+      if (data.sector) {
+        const s = data.sector;
+        const cardClass = s.verdict_status === 'available' ? 'available' : s.verdict_status === 'full' ? 'none' : 'full';
+        const verdictClass = s.verdict_status === 'available' ? 'green' : s.verdict_status === 'full' ? 'red' : 'orange';
+        html += `
+          <div class="bc-result-card ${cardClass}">
+            <div class="bc-result-title">Location is inside ${s.sector_name}</div>
+            <div class="bc-result-row"><span>Assigned Bus</span><span>${s.bus_type}</span></div>
+            <div class="bc-result-row"><span>Bus Capacity</span><span>${s.capacity} seats</span></div>
+            <div class="bc-result-row"><span>Students Enrolled</span><span>${s.students_enrolled}</span></div>
+            <div class="bc-result-row"><span>Seats Available</span><span>${s.seats_available}</span></div>
+            <div class="bc-verdict ${verdictClass}">${s.verdict}</div>
+          </div>`;
+      } else {
+        html += `<div class="bc-result-card none"><div class="bc-result-title">Outside all sectors</div><div style="font-size:12px;color:#64748b;margin-top:4px;">This location is not covered by any drawn sector. No bus route is currently assigned here.</div></div>`;
+      }
+
+      // Nearest stop result
+      if (data.nearest_stop) {
+        const st = data.nearest_stop;
+        html += `
+          <div class="bc-result-card ${st.walkable ? 'available' : 'full'}" style="margin-top:10px;">
+            <div class="bc-result-title">Nearest Bus Stop</div>
+            <div class="bc-result-row"><span>Stop Name</span><span>${st.stop_name}</span></div>
+            <div class="bc-result-row"><span>Distance</span><span>${st.distance}</span></div>
+            <div class="bc-result-row"><span>Students at this stop</span><span>${st.students_at_stop}</span></div>
+            <div class="bc-verdict ${st.walkable ? 'green' : 'orange'}">${st.verdict}</div>
+          </div>`;
+      } else {
+        html += `<div class="bc-result-card none" style="margin-top:10px;"><div class="bc-result-title">No bus stops found</div><div style="font-size:12px;color:#64748b;margin-top:4px;">Upload a CSV with a Bus_Stop column to see nearby stop data.</div></div>`;
+      }
+
+      resultEl.innerHTML = html;
+
+    } catch (err) {
+      resultEl.innerHTML = '<div class="bc-result-card none"><div class="bc-result-title">Connection Error</div><div style="font-size:12px;color:#64748b;">Could not reach the server.</div></div>';
+    }
+  }
+
+  /*  Toast  */
+  function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._timer); t._timer=setTimeout(()=>t.classList.remove('show'),2800); }
+
+</script>
+</body>
+</html>
